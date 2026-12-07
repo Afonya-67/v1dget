@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Виджет расписания и ДЗ — 10-Б</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --card-muted: #f8fafc;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.12);
+      --danger: #dc2626;
+      --warn: #d97706;
+      --success: #16a34a;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
+    }
+
+    body.dark {
+      --bg: #090d16;
+      --card: #111827;
+      --card-muted: #182234;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #1e293b;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 10px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.35;
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 540px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 10px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .badge {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      font-size: 11px;
+      padding: 3px 7px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .day-heading {
+      font-size: 15px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--card-muted);
+      color: var(--text);
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 8px;
+      transition: background 0.15s ease, transform 0.08s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    button.active, button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .quick-nav {
+      display: flex;
+      gap: 5px;
+      margin-bottom: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .day-tab {
+      flex: 1 0 auto;
+      text-align: center;
+      padding: 5px 6px;
+      font-size: 11px;
+      border-radius: 8px;
+      position: relative;
+    }
+
+    .hw-dot {
+      display: inline-block;
+      margin-left: 3px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--danger);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .lessons {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .lesson-card {
+      background: var(--card-muted);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 7px 9px;
+    }
+
+    .lesson-card.free-window {
+      border-left-style: dashed;
+      opacity: 0.8;
+    }
+
+    .lesson-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .lesson-title {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .lesson-num {
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      margin-right: 4px;
+    }
+
+    .lesson-room {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .hw-list {
+      margin-top: 5px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .hw-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 7px;
+      font-size: 12px;
+    }
+
+    .hw-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .hw-left input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--success);
+      flex-shrink: 0;
+    }
+
+    .hw-text {
+      word-break: break-word;
+    }
+
+    .hw-text.done {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .hw-del {
+      padding: 2px 6px;
+      font-size: 11px;
+      color: var(--danger);
+      background: transparent;
+      border: none;
+    }
+
+    .add-hw-row {
+      display: flex;
+      gap: 5px;
+      margin-top: 5px;
+    }
+
+    .add-hw-row input {
+      flex: 1;
+      min-width: 0;
+      padding: 5px 8px;
+      font-size: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+    }
+
+    .add-hw-row button {
+      padding: 5px 9px;
+      font-size: 12px;
+    }
+
+    .footer-note {
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="topbar">
+      <div class="title-group">
+        <span class="badge">10-Б</span>
+        <span class="day-heading" id="dayHeading">Сегодня</span>
+      </div>
+      <div class="actions">
+        <button type="button" id="btnToday" class="active">Сегодня</button>
+        <button type="button" id="btnTomorrow">Завтра</button>
+        <button type="button" id="btnTheme" title="Тема">🌓</button>
+      </div>
+    </div>
+
+    <div class="quick-nav" id="dayTabs"></div>
+    <div class="lessons" id="lessonsContainer"></div>
+
+    <div class="footer-note">
+      <span id="statsText">ДЗ: 0/0</span>
+      <button type="button" id="btnReset">Сброс 10-Б</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "schedule_10b_html_v2";
+      const DAYS = [
+        { id: "mon", short: "Пн", name: "Понедельник" },
+        { id: "tue", short: "Вт", name: "Вторник" },
+        { id: "wed", short: "Ср", name: "Среда" },
+        { id: "thu", short: "Чт", name: "Четверг" },
+        { id: "fri", short: "Пт", name: "Пятница" },
+        { id: "sat", short: "Сб", name: "Суббота" }
+      ];
+
+      function defaultSchedule() {
+        return {
+          mon: [
+            { num: 1, title: "Разговоры о важном", room: "", color: "#2563eb", hw: [] },
+            { num: 2, title: "Физика угл. / Информатика угл.", room: "каб. 24 / каб. 17", color: "#7c3aed", hw: [] },
+            { num: 3, title: "История", room: "каб. 28", color: "#d97706", hw: [] },
+            { num: 4, title: "География", room: "каб. 18", color: "#059669", hw: [] },
+            { num: 5, title: "ОБЗР", room: "каб. 20", color: "#dc2626", hw: [] },
+            { num: 6, title: "Химия", room: "каб. 25", color: "#0891b2", hw: [] },
+            { num: 7, title: "Английский язык", room: "каб. 22/26", color: "#db2777", hw: [] }
+          ],
+          tue: [
+            { num: 1, title: "Геометрия угл.", room: "каб. 11", color: "#2563eb", hw: [] },
+            { num: 2, title: "Геометрия угл.", room: "каб. 11", color: "#2563eb", hw: [] },
+            { num: 3, title: "Физика угл. / Информатика угл.", room: "каб. 21 / каб. 17", color: "#7c3aed", hw: [] },
+            { num: 4, title: "Литература", room: "каб. 14", color: "#d97706", hw: [] },
+            { num: 5, title: "Литература", room: "каб. 14", color: "#d97706", hw: [] },
+            { num: 6, title: "Обществознание", room: "каб. 28", color: "#059669", hw: [] }
+          ],
+          wed: [
+            { num: 1, title: "Алгебра угл.", room: "каб. 11", color: "#2563eb", hw: [] },
+            { num: 2, title: "Алгебра угл.", room: "каб. 11", color: "#2563eb", hw: [] },
+            { num: 3, title: "Обществознание", room: "каб. 28", color: "#059669", hw: [] },
+            { num: 4, title: "Физика угл. / Физика баз.", room: "каб. 24 / каб. 11", color: "#7c3aed", hw: [] },
+            { num: 5, title: "Английский язык", room: "каб. 22/26", color: "#db2777", hw: [] },
+            { num: 6, title: "Русский язык", room: "каб. 14", color: "#d97706", hw: [] },
+            { num: 7, title: "Физическая культура", room: "", color: "#16a34a", hw: [] }
+          ],
+          thu: [
+            { num: 1, title: "Геометрия угл.", room: "каб. 11", color: "#2563eb", hw: [] },
+            { num: 2, title: "Вероятность и статистика угл.", room: "каб. 11", color: "#0891b2", hw: [] },
+            { num: 3, title: "Индивидуальный проект", room: "каб. 11", color: "#7c3aed", hw: [] },
+            { num: 4, title: "Физика угл. / Физика баз.", room: "каб. 20 / каб. 24", color: "#7c3aed", hw: [] },
+            { num: 5, title: "Информатика угл./баз.", room: "каб. 17/19", color: "#2563eb", hw: [] },
+            { num: 6, title: "История", room: "каб. 28", color: "#d97706", hw: [] }
+          ],
+          fri: [
+            { num: 1, title: "Физика угл. / Информатика угл.", room: "каб. 24 / каб. 17", color: "#7c3aed", hw: [] },
+            { num: 2, title: "Русский язык", room: "каб. 14", color: "#d97706", hw: [] },
+            { num: 3, title: "Английский язык", room: "каб. 22/26", color: "#db2777", hw: [] },
+            { num: 4, title: "Физическая культура", room: "", color: "#16a34a", hw: [] },
+            { num: 5, title: "Литература", room: "каб. 14", color: "#d97706", hw: [] }
+          ],
+          sat: [
+            { num: 1, title: "1-й урок свободен (окно)", room: "", color: "#94a3b8", free: true, hw: [] },
+            { num: 2, title: "Алгебра угл.", room: "каб. 11", color: "#2563eb", hw: [] },
+            { num: 3, title: "Алгебра угл.", room: "каб. 11", color: "#2563eb", hw: [] },
+            { num: 4, title: "Физическая культура", room: "", color: "#16a34a", hw: [] },
+            { num: 5, title: "Биология", room: "каб. 25", color: "#059669", hw: [] }
+          ]
+        };
+      }
+
+      function getDayIndexByOffset(offsetDays) {
+        const now = new Date();
+        now.setDate(now.getDate() + offsetDays);
+        const jsDay = now.getDay();
+        return jsDay === 0 ? 0 : jsDay - 1;
+      }
+
+      let state = {
+        selectedDay: DAYS[getDayIndexByOffset(0)].id,
+        dark: false,
+        schedule: defaultSchedule()
+      };
+
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.schedule) {
+            state.schedule = parsed.schedule;
+            state.dark = Boolean(parsed.dark);
+          }
+        }
+      } catch (e) {}
+
+      function save() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            dark: state.dark,
+            schedule: state.schedule
+          }));
+        } catch (e) {}
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function render() {
+        document.body.classList.toggle("dark", state.dark);
+
+        const todayId = DAYS[getDayIndexByOffset(0)].id;
+        const tomorrowId = DAYS[getDayIndexByOffset(1)].id;
+        document.getElementById("btnToday").classList.toggle("active", state.selectedDay === todayId);
+        document.getElementById("btnTomorrow").classList.toggle("active", state.selectedDay === tomorrowId);
+
+        const currentDayObj = DAYS.find(d => d.id === state.selectedDay) || DAYS[0];
+        document.getElementById("dayHeading").textContent = currentDayObj.name;
+
+        const tabsEl = document.getElementById("dayTabs");
+        tabsEl.innerHTML = DAYS.map(d => {
+          const dayLessons = state.schedule[d.id] || [];
+          let pending = 0;
+          dayLessons.forEach(l => (l.hw || []).forEach(h => { if (!h.done) pending++; }));
+          const activeClass = d.id === state.selectedDay ? "day-tab active" : "day-tab";
+          const dot = pending > 0 ? `<span class="hw-dot">${pending}</span>` : "";
+          return `<button type="button" class="${activeClass}" data-day="${d.id}">${d.short}${dot}</button>`;
+        }).join("");
+
+        tabsEl.querySelectorAll("[data-day]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            state.selectedDay = btn.getAttribute("data-day");
+            render();
+          });
+        });
+
+        const listEl = document.getElementById("lessonsContainer");
+        const lessons = state.schedule[state.selectedDay] || [];
+        let totalHw = 0;
+        let doneHw = 0;
+
+        listEl.innerHTML = lessons.map((lesson, lIdx) => {
+          const hws = lesson.hw || [];
+          hws.forEach(h => {
+            totalHw++;
+            if (h.done) doneHw++;
+          });
+
+          const hwHtml = hws.map((h, hIdx) => `
+            <div class="hw-item">
+              <div class="hw-left">
+                <input type="checkbox" ${h.done ? "checked" : ""} data-toggle="${lIdx}:${hIdx}" />
+                <span class="hw-text ${h.done ? "done" : ""}">${escapeHtml(h.text)}</span>
+              </div>
+              <button type="button" class="hw-del" data-del="${lIdx}:${hIdx}" title="Удалить">✕</button>
+            </div>
+          `).join("");
+
+          return `
+            <div class="lesson-card ${lesson.free ? "free-window" : ""}" style="border-left-color:${escapeHtml(lesson.color || "#2563eb")}">
+              <div class="lesson-top">
+                <div class="lesson-title"><span class="lesson-num">${lesson.num}.</span>${escapeHtml(lesson.title)}</div>
+                ${lesson.room ? `<span class="lesson-room">${escapeHtml(lesson.room)}</span>` : ""}
+              </div>
+              <div class="hw-list">${hwHtml}</div>
+              <form class="add-hw-row" data-form="${lIdx}">
+                <input type="text" placeholder="Добавить ДЗ..." aria-label="Добавить ДЗ" />
+                <button type="submit">+</button>
+              </form>
+            </div>
+          `;
+        }).join("");
+
+        listEl.querySelectorAll("[data-toggle]").forEach(cb => {
+          cb.addEventListener("change", () => {
+            const [lIdx, hIdx] = cb.getAttribute("data-toggle").split(":").map(Number);
+            state.schedule[state.selectedDay][lIdx].hw[hIdx].done = cb.checked;
+            save();
+            render();
+          });
+        });
+
+        listEl.querySelectorAll("[data-del]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const [lIdx, hIdx] = btn.getAttribute("data-del").split(":").map(Number);
+            state.schedule[state.selectedDay][lIdx].hw.splice(hIdx, 1);
+            save();
+            render();
+          });
+        });
+
+        listEl.querySelectorAll("[data-form]").forEach(form => {
+          form.addEventListener("submit", e => {
+            e.preventDefault();
+            const input = form.querySelector("input");
+            const val = input.value.trim();
+            if (!val) return;
+            const lIdx = Number(form.getAttribute("data-form"));
+            state.schedule[state.selectedDay][lIdx].hw.push({ text: val, done: false });
+            save();
+            render();
+          });
+        });
+
+        document.getElementById("statsText").textContent = `ДЗ за день: выполнено ${doneHw} из ${totalHw}`;
+      }
+
+      document.getElementById("btnToday").addEventListener("click", () => {
+        state.selectedDay = DAYS[getDayIndexByOffset(0)].id;
+        render();
+      });
+
+      document.getElementById("btnTomorrow").addEventListener("click", () => {
+        state.selectedDay = DAYS[getDayIndexByOffset(1)].id;
+        render();
+      });
+
+      document.getElementById("btnTheme").addEventListener("click", () => {
+        state.dark = !state.dark;
+        save();
+        render();
+      });
+
+      document.getElementById("btnReset").addEventListener("click", () => {
+        state.schedule = defaultSchedule();
+        save();
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
